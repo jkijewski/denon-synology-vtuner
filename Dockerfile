@@ -9,7 +9,7 @@ ARG VERSION=docker
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/vtunerd ./cmd/vtunerd \
  && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/fakereceiver ./cmd/fakereceiver
 
-FROM alpine:3.22
+FROM alpine:3.24
 RUN adduser -D -H -u 1000 vtuner && mkdir /data && chown vtuner /data
 COPY --from=build /out/vtunerd /out/fakereceiver /usr/local/bin/
 USER vtuner
