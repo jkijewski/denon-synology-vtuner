@@ -37,7 +37,7 @@
 - [x] 7.1 Write `INFO` generation, `conf/privilege`, start-stop-status and install scripts, wizards, DSM app config and icons, and verify the scripts start, report and stop the server outside DSM
 - [x] 7.2 Write `scripts/build-spk.sh` and `scripts/check-secrets.sh`, and verify `make spk` produces `dist/vtunerradio-0.1.0-0001-x86_64.spk` with the secrets check passing
 - [ ] 7.3 Install the `.spk` on the DS220+ (DSM 7.4) and verify it shows as Running, survives a restart, and that the DSM main menu entry opens the admin UI for an administrator and refuses a non-administrator
-- [ ] 7.4 Add the Reverse Proxy rule and verify `curl -H "Host: denon.vtuner.com" "http://192.168.1.10/setupapp/denon/asp/BrowseXML/loginXML.asp?token=0"` returns the token, and that DSM's own pages still work
+- [x] 7.4 Add the Reverse Proxy rule and verify `curl -H "Host: denon.vtuner.com" "http://192.168.1.10/setupapp/denon/asp/BrowseXML/loginXML.asp?token=0"` returns the token, and that DSM's own pages still work
 
 ## 8. Documentation
 
@@ -51,7 +51,7 @@
 
 ## 10. Receiver checks (needs the real Denon RCD-N7)
 
-- [ ] 10.1 Open Internet Radio on the receiver and verify its requests appear in the request log with its ID; record any request that got the "unknown request" note
+- [x] 10.1 Open Internet Radio on the receiver and verify its requests appear in the request log with its ID; record any request that got the "unknown request" note
 - [ ] 10.2 Verify browsing a folder, a country and a genre, and playing an HTTP station and an HTTPS station through the relay
 - [ ] 10.3 Adjust the protocol for anything the receiver does differently, and update the vtuner-protocol spec to match
 
@@ -64,10 +64,10 @@
 - [x] 11.5 Refuse cross-site admin requests and non-JSON bodies, and test the CGI handler and `ClientIP`; verify with `go test ./internal/dsmauth ./internal/admin ./internal/reqlog`
 - [x] 11.6 Fix server discovery, the HTTPS-only check and graceful shutdown; verify with `go test ./internal/directory ./internal/relay`
 - [x] 11.7 Move to Go 1.27 and add `govulncheck` to CI; verify that `govulncheck ./...` reports nothing
-- [ ] 11.8 On the NAS, verify that cross-site protection doesn't refuse the admin UI's own requests (add to the checks in 7.3)
+- [x] 11.8 On the NAS, verify that cross-site protection doesn't refuse the admin UI's own requests (add to the checks in 7.3)
 
 - [x] 11.9a Make the DSM login check explain a refusal without secrets, send DSM's CGIs a plain GET, and accept a missing SynoToken; verify with `go test ./internal/dsmauth`
-- [ ] 11.9 On the NAS, verify that a signed-in administrator can open the admin UI with `join-groupname: system` in `conf/privilege`; if not, use the refusal page's details to decide how D6 changes
+- [x] 11.9 On the NAS, verify that a signed-in administrator can open the admin UI with `join-groupname: system` in `conf/privilege`; if not, use the refusal page's details to decide how D6 changes
 
 ## 12. Virtual folders and the nameless menu row
 

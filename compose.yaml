@@ -22,7 +22,7 @@ services:
     restart: unless-stopped
 
   proxy:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     # Same network namespace as vtuner, like DSM's nginx and the package on one NAS.
     network_mode: "service:vtuner"
     volumes:

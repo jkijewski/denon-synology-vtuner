@@ -24,7 +24,7 @@ Anyone can add a station to the public directory, and a receiver's list can be i
 - **WHEN** a client requests its relay URL
 - **THEN** the relay answers with an error, makes no connection to that address, and the log names the setting
 
-#### Scenario: Station on the LAN with the setting on
+#### Scenario: Station on the LAN entered by an administrator
 - **GIVEN** `VTUNER_RELAY_LAN=true`, and a station at `http://192.168.1.20/live.mp3` with the relay on
 - **WHEN** the receiver plays it
 - **THEN** the relay streams it

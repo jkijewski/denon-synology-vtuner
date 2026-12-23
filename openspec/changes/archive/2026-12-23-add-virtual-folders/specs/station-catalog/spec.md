@@ -60,7 +60,7 @@ A folder MAY hold a set of filters instead of stations, which makes it a virtual
 - **WHEN** a list is saved with a virtual folder that sets only a language
 - **THEN** the list is saved
 
-#### Scenario: No filter
+#### Scenario: No filter that selects stations
 - **WHEN** a list is saved with a virtual folder that sets no filter
 - **THEN** the save is refused with a message naming the folder
 

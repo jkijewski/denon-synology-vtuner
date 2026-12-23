@@ -51,7 +51,7 @@ The admin UI SHALL let the user create a virtual folder with a name and filters 
 - **WHEN** the folder list shows a virtual folder
 - **THEN** it has a "virtual" badge in place of a station count
 
-#### Scenario: Selecting a virtual folder
+#### Scenario: Preview
 - **WHEN** the user selects a virtual folder
 - **THEN** the page shows its filters, the number of matching stations and the first ones, with several genres shown as `80s or 90s`
 
