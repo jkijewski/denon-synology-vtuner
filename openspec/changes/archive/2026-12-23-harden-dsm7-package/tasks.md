@@ -15,7 +15,7 @@
 
 ## 3. On the real NAS
 
-- [ ] 3.0 Install build 0007 (no system group), open vTuner Radio from the DSM main menu, and verify that it signs in; if not, restore `join-groupname` and copy the login Details into the change
+- [x] 3.0 Install build 0007 (no system group), open vTuner Radio from the DSM main menu, and verify that it signs in; if not, restore `join-groupname` and copy the login Details into the change
 - [ ] 3.1 Install build 0006 over 0005, and verify that it runs, the lists are kept, and **vTuner Radio** shows in the firewall's application list with the chosen port
 - [ ] 3.2 Uninstall with **Keep**, and verify that `/var/packages/vtunerradio/var` still holds the lists; reinstall and verify the receiver gets them
 - [ ] 3.3 Uninstall with **Delete**, and verify that the folder is empty and the firewall entry is gone
@@ -24,7 +24,7 @@
 ## 4. Admin UI
 
 - [x] 4.1 Send the catalog version in `X-Catalog-Version`, accept weak `If-Match`, and offer Save anyway on a conflict; verify with `go test ./internal/admin`
-- [ ] 4.2 On the NAS with build 0007, edit and save a list twice in a row, and verify both saves succeed
+- [x] 4.2 On the NAS with build 0007, edit and save a list twice in a row, and verify both saves succeed
 
 ## 5. Docs
 

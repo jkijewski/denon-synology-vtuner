@@ -9,6 +9,10 @@ Brings the package closer to the DSM 7 Developer Guide: firewall registration, a
 ### Requirement: Uninstall warning
 Uninstalling SHALL ask whether to keep or delete all receivers' lists and settings, with keep as the default, and SHALL point to the export in the admin UI. The package SHALL delete the data only on an uninstall where the user chose delete, never during an upgrade.
 
+#### Scenario: Uninstall
+- **WHEN** the user starts uninstalling
+- **THEN** the wizard explains how to export the lists first
+
 #### Scenario: Uninstall and keep
 - **WHEN** the user uninstalls and keeps the default choice
 - **THEN** the lists and settings stay on the NAS, and a later install serves them again
