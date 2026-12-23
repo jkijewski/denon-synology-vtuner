@@ -1,6 +1,7 @@
 package dsmauth
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -232,6 +233,7 @@ func TestDSMCGIsSeeAGetWithoutTheBrowsersRequest(t *testing.T) {
 
 func TestRefusalExplainsWithoutSecrets(t *testing.T) {
 	h, _ := handlerSetup(t, "")
+	t.Setenv("PATH_INFO", "/other")
 	dir := t.TempDir()
 	LoginCGI = fake(t, dir, "login2.cgi", `printf '{"SynoToken":"token-value-xyz"}'; echo stray-login-output`)
 	AuthenticateCGI = fake(t, dir, "auth2.cgi", "echo stray-auth-output; exit 5")
@@ -256,6 +258,7 @@ func TestRefusalExplainsWithoutSecrets(t *testing.T) {
 
 func TestRefusalWithoutCookieAsksToSignIn(t *testing.T) {
 	h, _ := handlerSetup(t, "")
+	t.Setenv("PATH_INFO", "/other")
 	t.Setenv("HTTP_COOKIE", "")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/x", nil))
@@ -274,5 +277,90 @@ func TestMissingCGIIsDescribed(t *testing.T) {
 	}
 	if got := strings.Join(tr, "\n"); !strings.Contains(got, "cannot be read: no such file") {
 		t.Fatal(got)
+	}
+}
+
+func TestPageFilesLoadWithoutLogin(t *testing.T) {
+	// The page has to load before it can fetch the SynoToken for its API calls.
+	for _, p := range []string{"/", "/index.html", "/app.js", "/style.css"} {
+		t.Run(p, func(t *testing.T) {
+			h, seen := handlerSetup(t, "")
+			t.Setenv("PATH_INFO", p)
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, httptest.NewRequest("GET", "http://nas.example.lan:5000/x", nil))
+			if w.Code != 200 || seen.URL == nil || seen.URL.Path != "/admin"+p {
+				t.Fatalf("%d %q %v", w.Code, w.Body.String(), seen.URL)
+			}
+			if seen.Header.Get("X-Token") != "secret-token" || seen.Header.Get("Cookie") != "" {
+				t.Fatalf("%v", seen.Header)
+			}
+		})
+	}
+}
+
+func TestOnlyPageFilesSkipTheLogin(t *testing.T) {
+	for _, c := range []struct{ method, path string }{
+		{"GET", "/api/catalog"},
+		{"GET", "/app.js/../api/catalog"},
+		{"GET", "/index.html/"},
+		{"GET", "/APP.JS"},
+		{"POST", "/app.js"},
+		{"PUT", "/index.html"},
+	} {
+		t.Run(c.method+" "+c.path, func(t *testing.T) {
+			h, seen := handlerSetup(t, "")
+			t.Setenv("PATH_INFO", c.path)
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, httptest.NewRequest(c.method, "http://nas.example.lan:5000/x", nil))
+			if w.Code != 401 || seen.URL != nil {
+				t.Fatalf("%d %q", w.Code, w.Body.String())
+			}
+		})
+	}
+}
+
+func TestRedirectNeedsNoLogin(t *testing.T) {
+	h, seen := handlerSetup(t, "")
+	t.Setenv("PATH_INFO", "")
+	t.Setenv("SCRIPT_NAME", "/webman/3rdparty/vtunerradio/index.cgi")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/x", nil))
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "/webman/3rdparty/vtunerradio/index.cgi/" || seen.URL != nil {
+		t.Fatalf("%d %v", w.Code, w.Header())
+	}
+}
+
+func TestAPIRefusalIsJSONWithDetails(t *testing.T) {
+	h, _ := handlerSetup(t, "")
+	t.Setenv("HTTP_COOKIE", "id=cookie-value-xyz")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/x", nil))
+	var got struct {
+		Error   string
+		Refused bool
+		Details []string
+	}
+	if w.Code != 401 || !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("%d %v", w.Code, w.Header())
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err, w.Body.String())
+	}
+	if !got.Refused || !strings.Contains(got.Error, "couldn't confirm") || !strings.Contains(strings.Join(got.Details, "\n"), "running as uid") {
+		t.Fatalf("%+v", got)
+	}
+	if strings.Contains(w.Body.String(), "cookie-value-xyz") {
+		t.Fatal("refusal shows the cookie")
+	}
+}
+
+func TestAPIRefusalOfAnotherSiteIsJSON(t *testing.T) {
+	h, _ := handlerSetup(t, "self")
+	r := httptest.NewRequest("POST", "http://nas.example.lan:5000/x", nil)
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != 403 || !strings.Contains(w.Body.String(), `"details":[]`) {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
 }

@@ -13,18 +13,54 @@ const dq = () => 'device=' + encodeURIComponent(device);
 function status(msg) { $('#status').textContent = msg || ''; }
 function setDirty(v) { dirty = v; $('#save').disabled = !v; $('#revert').disabled = !v; status(v ? 'Unsaved changes' : ''); }
 
-async function api(path, opts = {}) {
+// In DSM the page is opened as /webman/3rdparty/vtunerradio/index.cgi/. DSM may not let the
+// package fetch the SynoToken (DSM's protection against requests from other sites) itself,
+// so the page fetches it with the browser's DSM login and sends it with every API call.
+const inDSM = location.pathname.includes('/webman/3rdparty/');
+let synoToken = null; // promise of the token, '' when there is none
+function dsmToken() {
+  if (!inDSM) return Promise.resolve('');
+  if (!synoToken) {
+    synoToken = fetch('/webman/login.cgi?enable_syno_token=yes', { credentials: 'same-origin', cache: 'no-store' })
+      .then(r => r.text())
+      .then(t => (t.match(/"SynoToken"\s*:\s*"([^"]*)"/) || [])[1] || '')
+      .catch(() => '');
+  }
+  return synoToken;
+}
+
+// request sends an API call with the SynoToken and returns the answer, or throws its error.
+async function request(path, opts = {}) {
+  const token = await dsmToken();
+  if (token) opts = { ...opts, headers: { ...(opts.headers || {}), 'X-SYNO-TOKEN': token } };
   const r = await fetch(path, opts);
+  if (r.ok) return r;
+  const ct = r.headers.get('content-type') || '';
+  const body = ct.includes('json') ? await r.json().catch(() => null) : await r.text();
+  if (r.status === 401) synoToken = null; // the DSM session may have changed: fetch a new token next time
+  if (body && body.refused) showRefusal(body);
+  const e = new Error(body && body.error ? body.error : (r.status + ' ' + r.statusText));
+  e.status = r.status;
+  throw e;
+}
+
+async function api(path, opts = {}) {
+  const r = await request(path, opts);
   const v = r.headers.get('x-catalog-version');
   if (v) catVersion = v; // only catalog answers carry one
   const ct = r.headers.get('content-type') || '';
-  const body = ct.includes('json') ? await r.json() : await r.text();
-  if (!r.ok) {
-    const e = new Error(body && body.error ? body.error : (r.status + ' ' + r.statusText));
-    e.status = r.status;
-    throw e;
-  }
-  return body;
+  return ct.includes('json') ? r.json() : r.text();
+}
+
+// showRefusal shows why the DSM login check refused the page, with the details to report.
+function showRefusal(body) {
+  const box = $('#refusal');
+  box.querySelector('p').textContent = body.error;
+  const details = body.details || [];
+  box.querySelector('details').hidden = details.length === 0;
+  box.querySelector('pre').textContent = details.join('\n');
+  box.hidden = false;
+  document.body.classList.add('refused'); // the editor can't work without the login
 }
 
 function walk(folders, fn, parent = null) {
@@ -592,7 +628,17 @@ async function loadLog() { try { $('#log').textContent = await api('api/log'); }
 $('#refresh-requests').onclick = loadRequests;
 $('#refresh-log').onclick = loadLog;
 
-$('#export').onclick = () => { location.href = 'api/export?' + dq(); };
+$('#export').onclick = async () => {
+  // Fetched rather than opened, so the call carries the SynoToken in a header, not in the URL.
+  try {
+    const blob = await (await request('api/export?' + dq())).blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'vtuner-' + device + '.json';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (e) { status('Export failed: ' + e.message); }
+};
 $('#import').onclick = async () => {
   const file = $('#import-file').files[0]; if (!file) { status('Choose a file first'); return; }
   const mode = document.querySelector('input[name=mode]:checked').value;
