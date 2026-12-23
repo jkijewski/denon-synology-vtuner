@@ -72,6 +72,15 @@ jobs:
         run: docker compose up --build -d
         env:
           VTUNER_DIRECTORY: "off"
+      - name: Wait for the proxy
+        # compose up -d returns before nginx listens; any HTTP answer means it's up.
+        run: |
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:8000/ && exit 0
+            sleep 1
+          done
+          echo "nginx did not answer on port 8000 within 30 s" >&2
+          exit 1
       - name: Walk the menus like a receiver
         run: docker compose exec -T vtuner fakereceiver -server 127.0.0.1:80 -auto -no-directory
       - name: Other host names don't reach the app
