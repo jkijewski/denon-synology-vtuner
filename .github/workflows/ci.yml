@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          check-latest: true
       - name: Check formatting
         run: |
           unformatted=$(gofmt -l .)
@@ -50,6 +51,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          check-latest: true
       - run: go test -race -coverprofile=coverage.out ./...
       - name: Show test coverage
         run: go tool cover -func=coverage.out | tail -1

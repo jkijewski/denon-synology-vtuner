@@ -8,3 +8,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # The nginx image of the Docker test environment in compose.yaml.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
