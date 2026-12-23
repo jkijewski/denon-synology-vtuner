@@ -152,7 +152,7 @@ The settings file is `/var/packages/vtunerradio/var/settings.env` on the NAS. Re
 | **Public directory not reachable** | The NAS can reach the internet, and `VTUNER_DIRECTORY` isn't `off`. |
 | A station doesn't play | Click **Edit** and **Test URL**. Turn on the relay for HTTPS streams. Pick an MP3 stream if the receiver can't play the format. |
 | A relayed station on your home network doesn't play, and the log says "not allowed" | Set `VTUNER_RELAY_LAN=true` in the settings file, or turn the relay off for that station. |
-| Opening vTuner Radio says it "couldn't confirm your DSM login" | You're signed in, but the package's login check failed. Open **Details** on that page and include them when you report the problem. They contain no passwords, cookies or tokens. |
+| Opening vTuner Radio says it "couldn't confirm your DSM login" | You're signed in, but the package's login check failed. Versions before 1.0.3 fail this way on DSM 7.4.1 Update 1 and later, so update the package first. If it still happens, open **Details** on that page and include them when you report the problem. They contain no passwords, cookies or tokens. |
 | Opening vTuner Radio says "Please sign in" or "Only DSM administrators" | Sign in to DSM with an account in the **administrators** group, then open it from the DSM main menu. |
 | The package doesn't start | Open **Log** in vTuner Radio, or read `/var/packages/vtunerradio/var/vtunerd.log` and `vtunerd.stderr.log`. |
 

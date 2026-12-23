@@ -5,6 +5,7 @@ package dsmauth
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -182,16 +183,30 @@ func Serve(backend, token, tokenHeader string) error {
 	return cgi.Serve(Handler(target, token, tokenHeader))
 }
 
-// Handler does the work of Serve. The DSM login is a cookie that the browser sends with
-// requests from any site, and CurrentUser gets the SynoToken itself, so the token doesn't
-// show that the request came from the admin page. Requests that change something from
-// another site are therefore refused first.
+// Handler does the work of Serve. The admin page fetches DSM's SynoToken in the browser and
+// sends it with every API call, because DSM may not let the package run login.cgi itself.
+// The DSM login is a cookie that the browser sends with requests from any site, and
+// CurrentUser falls back to fetching the SynoToken itself, so the token doesn't always show
+// that the request came from the admin page. Requests that change something from another
+// site are therefore refused first.
 func Handler(target *url.URL, token, tokenHeader string) http.Handler {
 	csrf := http.NewCrossOriginProtection()
 	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		deny(w, http.StatusForbidden, "This request came from another site and was refused.")
 	}))
 	return csrf.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pathInfo := os.Getenv("PATH_INFO")
+		if pathInfo == "" {
+			// Make relative URLs in the page resolve under index.cgi/.
+			http.Redirect(w, r, os.Getenv("SCRIPT_NAME")+"/", http.StatusFound)
+			return
+		}
+		// The page's own files hold nothing private, and the page must load before it can
+		// fetch the SynoToken that the API calls carry, so they are served without a login.
+		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && publicFiles[pathInfo] {
+			forward(w, r, target, pathInfo, token, tokenHeader)
+			return
+		}
 		var t trace
 		user, err := currentUser(&t)
 		if err != nil {
@@ -207,28 +222,48 @@ func Handler(target *url.URL, token, tokenHeader string) http.Handler {
 			deny(w, http.StatusForbidden, "Only DSM administrators can manage vTuner Radio.")
 			return
 		}
-		pathInfo := os.Getenv("PATH_INFO")
-		if pathInfo == "" {
-			// Make relative URLs in the page resolve under index.cgi/.
-			http.Redirect(w, r, os.Getenv("SCRIPT_NAME")+"/", http.StatusFound)
-			return
-		}
-		proxy := &httputil.ReverseProxy{
-			Rewrite: func(pr *httputil.ProxyRequest) {
-				pr.Out.URL.Scheme, pr.Out.URL.Host = target.Scheme, target.Host
-				pr.Out.URL.Path = "/admin" + pathInfo
-				pr.Out.URL.RawPath = ""
-				pr.Out.URL.RawQuery = r.URL.RawQuery
-				pr.Out.Host = target.Host
-				pr.Out.Header.Del("Cookie")
-				pr.Out.Header.Set(tokenHeader, token)
-			},
-		}
-		proxy.ServeHTTP(w, r)
+		forward(w, r, target, pathInfo, token, tokenHeader)
 	}))
 }
 
+// publicFiles are the admin page's own files, by PATH_INFO. Only these exact paths are
+// served without a DSM login.
+var publicFiles = map[string]bool{"/": true, "/index.html": true, "/app.js": true, "/style.css": true}
+
+// forward proxies the request to backend/admin with the shared admin token, without the
+// browser's cookies.
+func forward(w http.ResponseWriter, r *http.Request, target *url.URL, pathInfo, token, tokenHeader string) {
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.Out.URL.Scheme, pr.Out.URL.Host = target.Scheme, target.Host
+			pr.Out.URL.Path = "/admin" + pathInfo
+			pr.Out.URL.RawPath = ""
+			pr.Out.URL.RawQuery = r.URL.RawQuery
+			pr.Out.Host = target.Host
+			pr.Out.Header.Del("Cookie")
+			pr.Out.Header.Set(tokenHeader, token)
+		},
+	}
+	proxy.ServeHTTP(w, r)
+}
+
+// deny refuses a request. The page's API calls get JSON, which the page shows with its
+// details; anything else gets a small HTML page.
 func deny(w http.ResponseWriter, code int, msg string, details ...string) {
+	if strings.HasPrefix(os.Getenv("PATH_INFO"), "/api/") {
+		if details == nil {
+			details = []string{}
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(code)
+		json.NewEncoder(w).Encode(struct {
+			Error   string   `json:"error"`
+			Refused bool     `json:"refused"`
+			Details []string `json:"details"`
+		}{msg, true, details})
+		return
+	}
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "<!doctype html><meta charset=utf-8><title>vTuner Radio</title><div style='font:15px system-ui;margin:2em'><p>%s</p>", html.EscapeString(msg))
 	if len(details) > 0 {

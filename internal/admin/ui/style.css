@@ -110,3 +110,9 @@ fieldset.genres .badges button.badge { cursor:pointer; }
 .genre-list label.check { margin:2px 0; }
 .tree button.name { all:unset; cursor:pointer; overflow-wrap:anywhere; }
 .tree button.name:focus-visible { outline:2px solid var(--primary); outline-offset:2px; border-radius:.25rem; }
+
+/* DSM login refused: .alert .alert-danger */
+.refusal { border:1px solid var(--danger); border-radius:.375rem; padding:12px 16px; margin-bottom:16px; background:var(--card); }
+.refusal p { margin:0 0 8px; color:var(--danger); font-weight:500; }
+.refusal pre { white-space:pre-wrap; font-size:.875rem; margin:8px 0 0; }
+body.refused main > section, body.refused header .row, body.refused nav { display:none; }

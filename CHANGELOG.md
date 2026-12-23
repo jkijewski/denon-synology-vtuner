@@ -2,6 +2,19 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The build script copies the section for the version it builds into the package, where Package Center shows it as "What's new".
 
+## [1.0.3] - 2026-12-23
+
+Fixes opening the admin UI on newer DSM updates.
+
+### Fixed
+
+- The admin UI opens again on DSM 7.4.1 Update 1 and later. There the package can't fetch DSM's SynoToken itself, so vTuner Radio said it "couldn't confirm your DSM login" to a signed-in administrator (issue #4). The page now fetches the token in your browser and sends it with every request.
+
+### Changed
+
+- When the login check refuses the page, the reason and the details to report are shown in the page.
+- Export downloads the list through the page, so the request carries the DSM token in a header, not in the address.
+
 ## [1.0.2] - 2026-12-23
 
 Maintenance release. The app works as before.
