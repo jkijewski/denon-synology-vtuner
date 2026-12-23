@@ -75,7 +75,7 @@ jobs:
       - name: Wait for the proxy
         # compose up -d returns before nginx listens; any HTTP answer means it's up.
         run: |
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             curl -s -o /dev/null http://127.0.0.1:8000/ && exit 0
             sleep 1
           done
