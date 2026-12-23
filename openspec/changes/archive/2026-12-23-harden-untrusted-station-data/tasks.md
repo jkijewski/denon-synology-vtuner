@@ -17,6 +17,6 @@
 
 - [x] 3.1 Add `VTUNER_RELAY_LAN=false` to new settings files and pass it from `start-stop-status`, treating anything but `true` as `false`
 - [x] 3.2 Describe the setting in the install guide, the test guide, `compose.yaml` and the changelog
-- [ ] 3.3 Build the package, install it over 1.0.0 on the NAS, and verify that a directory station and an HTTPS station of your own still play through the relay
-- [ ] 3.4 On the NAS, verify that a relayed station pointing at the NAS's own address fails with "not allowed" in the log
-- [ ] 3.5 On the NAS, verify that **Receiver requests** still shows the receiver's address, not the proxy's
+- [x] 3.3 Build the package, install it over 1.0.0 on the NAS, and verify that a directory station and an HTTPS station of your own still play through the relay
+- [x] 3.4 On the NAS, verify that a relayed station pointing at the NAS's own address fails with "not allowed" in the log
+- [x] 3.5 On the NAS, verify that **Receiver requests** still shows the receiver's address, not the proxy's
